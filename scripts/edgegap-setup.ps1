@@ -40,7 +40,13 @@ function Ensure($kind, $version, $file) {
   $list = (Api GET "$base/$kind/instances?limit=100").data
   $inst = $list | Where-Object { $_.name -eq $name } | Select-Object -First 1
   if ($Delete) {
-    if ($inst) { Api DELETE "$base/$kind/instances/$($inst.id)" | Out-Null; Write-Host "$kind '$name' deleted" }
+    if ($inst) {
+      if ($inst.status -ne 'stopped') {
+        Api POST "$base/$kind/instances/$($inst.id)/stop" | Out-Null
+        for ($i = 0; $i -lt 60 -and (Api GET "$base/$kind/instances/$($inst.id)").status -ne 'stopped'; $i++) { Start-Sleep -Seconds 5 }
+      }
+      Api DELETE "$base/$kind/instances/$($inst.id)" | Out-Null; Write-Host "$kind '$name' deleted"
+    }
     return
   }
   if (-not $inst) {

@@ -27,7 +27,12 @@ ensure() {
   local kind="$1" version="$2" file="$3" inst id status url token
   inst=$(api "$BASE/$kind/instances?limit=100" | jq -c --arg n "$NAME" '[.data[] | select(.name==$n)][0] // empty')
   if [ "$DELETE" = 1 ]; then
-    [ -n "$inst" ] && api -X DELETE "$BASE/$kind/instances/$(jq -r .id <<<"$inst")" >/dev/null && echo "$kind '$NAME' deleted"
+    if [ -n "$inst" ]; then
+      id=$(jq -r .id <<<"$inst")
+      api -X POST "$BASE/$kind/instances/$id/stop" >/dev/null || true
+      for _ in $(seq 60); do [ "$(api "$BASE/$kind/instances/$id" | jq -r .status)" = stopped ] && break; sleep 5; done
+      api -X DELETE "$BASE/$kind/instances/$id" >/dev/null && echo "$kind '$NAME' deleted"
+    fi
     return 0
   fi
   if [ -z "$inst" ]; then
