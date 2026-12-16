@@ -1,0 +1,13 @@
+{
+  "server_instances": {
+    "expiration_period": "1m",
+    "indices": { "policy_name": "string", "name": "string" }
+  },
+  "server_instance_slots": { "indices": {} },
+  "seat_reservations": { "expiration_period": "1m" },
+  "scaling_policies": {
+    "monitoring_interval": "10s",
+    "deployment_registration_period": "1m"
+  },
+  "rate_limits": { "per_client_ip": 5 }
+}
