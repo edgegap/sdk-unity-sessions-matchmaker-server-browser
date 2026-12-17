@@ -9,6 +9,50 @@ This SDK is an optional starter kit for Unity users, which can be extended and c
 
 This plugin has been tested, and supports Unity versions 2021.3.0f1+, including Unity 6 LTS. This plugin is provided 100% free of charge, under Terms and Conditions of Free Tier.
 
+## Set up with the API
+
+Create and start the matchmaker and the server browser the samples talk to with [Edgegap API v3](https://docs.edgegap.com/), then copy the printed URL and token into the sample's `BaseUrl` / `AuthToken` fields. Get an API token from the Edgegap dashboard (**Account > API tokens**) and keep it in your environment, never in the project.
+
+```powershell
+$env:EDGEGAP_API_TOKEN = "token <your API token>"
+./scripts/edgegap-setup.ps1 -Name my-game -App my-game-server -AppVersion 20261216-1200
+```
+
+```bash
+export EDGEGAP_API_TOKEN="token <your API token>"   # needs curl and jq
+./scripts/edgegap-setup.sh --name my-game --app my-game-server --app-version 20261216-1200
+```
+
+The script creates a free matchmaker (`scripts/configs/matchmaker.json`, profile `custom-profile`, matching the Simple sample) and a free server browser (`scripts/configs/server-browser.json`, indices `policy_name` and `name`), reuses them when the name already exists, starts them, and prints the URL and tokens. Use `--only matchmaker` / `--only server-browser` for one of them, and `--delete` to remove both. Free instances stop after 3 hours: run the script again to start them. Edit the JSON files to change profiles, rules or indices, then delete and re-run (or `PATCH` the instance).
+
+Which token goes where:
+
+| Product | Printed fields | Use as |
+|---|---|---|
+| Matchmaker | `token` | `AuthToken` in the matchmaking samples; the server handler reads it from `MM_AUTH_TOKEN` |
+| Server Browser | `client_token`, `server_token` | `AuthToken` in the client handlers (`client_token`) and the server handlers (`server_token`) |
+
+The same calls with `curl` (`$EDGEGAP_API_TOKEN` as in the snippets above, `jq` for parsing):
+
+```bash
+API=https://api.edgegap.com/v3/managed-services
+AUTH="Authorization: $EDGEGAP_API_TOKEN"
+
+# 1. create (free tier: "tier": "free", "location": null); current service_version values: GET $API/<product>/templates
+curl -X POST "$API/matchmaking/instances" -H "$AUTH" -H "Content-Type: application/json" -d '{
+  "name": "my-game", "description": "Unity SDK samples", "tier": "free", "location": null,
+  "service_version": "3.3.3", "config": '"$(cat scripts/configs/matchmaker.json)"' }'
+curl -X POST "$API/server-browser/instances" -H "$AUTH" -H "Content-Type: application/json" -d '{
+  "name": "my-game", "description": "Unity SDK samples", "tier": "free", "location": null,
+  "service_version": "1.3.1", "config": '"$(cat scripts/configs/server-browser.json)"' }'
+
+# 2. start, then read URL + token(s)
+curl -X POST "$API/matchmaking/instances/$ID/start" -H "$AUTH"
+curl "$API/matchmaking/instances/$ID/access" -H "$AUTH"
+```
+
+Replace `__EDGEGAP_APP__` and `__EDGEGAP_APP_VERSION__` in `matchmaker.json` with your Edgegap application and version first (the script does it from `--app` / `--app-version`). Prefer the dashboard? Create the same two services under **Matchmaking** and **Server Browser** and copy their URL and token from the service page.
+
 ## Requirements
 
 Install a Git Client, for example [git-scm](https://git-scm.com/). A git client is needed for Unity to download and install this package automatically. You will not need to use git directly once it's installed.

@@ -1,0 +1,32 @@
+{
+  "inspect": true,
+  "max_deployment_retry_count": 3,
+  "profiles": {
+    "custom-profile": {
+      "ticket_expiration_period": "30s",
+      "ticket_removal_period": "1m",
+      "group_inactivity_removal_period": "5m",
+      "application": {
+        "name": "__EDGEGAP_APP__",
+        "version": "__EDGEGAP_APP_VERSION__"
+      },
+      "rules": {
+        "initial": {
+          "match_size": {
+            "type": "player_count",
+            "attributes": { "team_count": 1, "min_team_size": 2, "max_team_size": 2 }
+          },
+          "beacons": {
+            "type": "latencies",
+            "attributes": { "difference": 100, "max_latency": 200 }
+          }
+        },
+        "expansions": {
+          "20": {
+            "beacons": { "difference": 200, "max_latency": 400 }
+          }
+        }
+      }
+    }
+  }
+}
